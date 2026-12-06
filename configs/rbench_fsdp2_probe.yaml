@@ -1,0 +1,18 @@
+# FastWAM configuration consumed by the RLinf FSDP2 probe.
+defaults:
+- data: rbench_mixed_32
+- model: fastwam
+- _self_
+data:
+  val: null
+model:
+  tokenizer_model_id: Wan-AI/Wan2.2-TI2V-5B
+  proprio_dim: 8
+  redirect_common_files: false
+  action_dit_pretrained_path: ${oc.env:RBENCH_ACTION_DIT_PATH}
+  video_dit_config:
+    use_gradient_checkpointing: false
+    action_dim: 8
+  action_dit_config:
+    action_dim: 8
+    use_gradient_checkpointing: false

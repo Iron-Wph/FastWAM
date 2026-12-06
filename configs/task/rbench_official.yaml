@@ -1,0 +1,14 @@
+# @package _global_
+
+defaults:
+  - robotwin_uncond_3cam_384_1e-4
+  - override /data: rbench_mixed_32
+  - _self_
+
+num_epochs: 10
+
+model:
+  # Local Wan-AI assets and the 8-D interpolated action backbone.
+  tokenizer_model_id: Wan-AI/Wan2.2-TI2V-5B
+  redirect_common_files: false
+  action_dit_pretrained_path: ${oc.env:RBENCH_ACTION_DIT_PATH}
