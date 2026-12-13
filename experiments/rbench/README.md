@@ -128,11 +128,41 @@ python scripts/rbench_infer.py infer \
 
 For LeRobot Parquet episodes, replace `--observation` with `--episode <episode.parquet> --tasks <meta/tasks.jsonl> --frame 0`.
 
-## 3. Training Configurations
+## 3. Data Preparation & Training Configurations
+
+Distributed multi-node FSDP2 SFT training for both RBench single-arm and dual-arm FastWAM runs in [`Iron-Wph/RLinf_v0.4`](https://github.com/Iron-Wph/RLinf_v0.4), consuming the LeRobot v2.1 datasets, prepared statistics/text caches, and `fastwam` dataset package (including optional `RBENCH_SMOKE_EPISODES` episode filtering for `--smoke` runs) from this repository.
+
+### Preparing Dataset Statistics & T5 Text Cache
+
+```bash
+# Single-arm Panda (32 tasks)
+RBENCH_DATA_ROOT=/path/to/rbench_single \
+RBENCH_FASTWAM_ARTIFACTS=/path/to/single_artifacts \
+RBENCH_ACTION_DIT_PATH=/path/to/ActionDiT_8d.pt \
+DIFFSYNTH_MODEL_BASE_PATH=/path/to/wan \
+PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}" \
+python scripts/prepare_rbench.py --task rbench_official
+
+# Dual-arm ARX5 (13 tasks)
+RBENCH_DUAL_DATA_ROOT=/path/to/rbench_dual \
+RBENCH_DUAL_FASTWAM_ARTIFACTS=/path/to/dual_artifacts \
+DIFFSYNTH_MODEL_BASE_PATH=/path/to/wan \
+PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}" \
+python scripts/prepare_rbench.py --task rbench_dual_arx5
+
+# Optional: verify dual-arm loader parity against raw LeRobot parquet rows
+RBENCH_DUAL_DATA_ROOT=/path/to/rbench_dual \
+RBENCH_DUAL_FASTWAM_ARTIFACTS=/path/to/dual_artifacts \
+PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}" \
+python scripts/check_rbench_dual_batch.py
+```
+
+### Configurations
 
 - **Single-arm Panda (32 tasks, 8-DoF, `action_scheduler.infer_shift=1.0`, `context_len=128`)**:
   - Data config: `configs/data/rbench_mixed_32.yaml`
-  - Training/RLinf configs: `configs/rbench_fsdp2_probe.yaml`, `configs/task/rbench_official.yaml`, `scripts/train_rbench_16gpu.sh`
+  - Task & RLinf configs: `configs/task/rbench_official.yaml`, `configs/rbench_fsdp2_probe.yaml`, `scripts/train_rbench_16gpu.sh`
 - **Dual-arm ARX5 (13 tasks, 14-DoF, `action_scheduler.infer_shift=5.0`, `context_len=160`)**:
   - Data config: `configs/data/rbench_dual_13.yaml`
-  - Full config: `configs/rbench_dual_arx5.yaml` (uses `RBENCH_DUAL_DATA_ROOT`, `RBENCH_DUAL_STATS_PATH`, `RBENCH_DUAL_TEXT_CACHE`, and optional `RBENCH_ACTION_DIT_PATH`)
+  - Task config (for `prepare_rbench.py` / `check_rbench_dual_batch.py` / `train.py`): `configs/task/rbench_dual_arx5.yaml` (uses `RBENCH_DUAL_DATA_ROOT`, `RBENCH_DUAL_FASTWAM_ARTIFACTS`, and optional `RBENCH_DUAL_ACTION_DIT_PATH`)
+  - Standalone config: `configs/rbench_dual_arx5.yaml` (uses `RBENCH_DUAL_DATA_ROOT`, `RBENCH_DUAL_STATS_PATH`, `RBENCH_DUAL_TEXT_CACHE`, and optional `RBENCH_ACTION_DIT_PATH`)

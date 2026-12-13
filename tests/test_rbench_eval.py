@@ -377,6 +377,7 @@ def test_hydra_compose_rbench_configs(monkeypatch, tmp_path):
     monkeypatch.setenv("RBENCH_DATA_ROOT", str(tmp_path / "single"))
     monkeypatch.setenv("RBENCH_FASTWAM_ARTIFACTS", str(tmp_path / "single_art"))
     monkeypatch.setenv("RBENCH_DUAL_DATA_ROOT", str(tmp_path / "dual"))
+    monkeypatch.setenv("RBENCH_DUAL_FASTWAM_ARTIFACTS", str(tmp_path / "dual_art"))
     monkeypatch.setenv("RBENCH_DUAL_STATS_PATH", str(tmp_path / "dual_stats.json"))
     monkeypatch.setenv("RBENCH_DUAL_TEXT_CACHE", str(tmp_path / "dual_text"))
     monkeypatch.setenv("RBENCH_ACTION_DIT_PATH", str(tmp_path / "action_dit.pt"))
@@ -384,6 +385,8 @@ def test_hydra_compose_rbench_configs(monkeypatch, tmp_path):
     with initialize_config_dir(version_base=None, config_dir=str(REPO_ROOT / "configs")):
         s_cfg = compose(config_name="rbench_fsdp2_probe")
         d_cfg = compose(config_name="rbench_dual_arx5")
+        s_task = compose(config_name="train", overrides=["task=rbench_official"])
+        d_task = compose(config_name="train", overrides=["task=rbench_dual_arx5"])
 
     assert len(s_cfg.data.train.dataset_dirs) == 32
     assert int(s_cfg.model.proprio_dim) == 8
@@ -395,6 +398,92 @@ def test_hydra_compose_rbench_configs(monkeypatch, tmp_path):
     assert int(d_cfg.data.val.context_len) == 160
     assert d_cfg.data.val.concat_multi_camera == "robotwin"
     assert float(d_cfg.model.action_scheduler.infer_shift) == 5.0
+
+    assert len(s_task.data.train.dataset_dirs) == 32
+    assert int(s_task.model.proprio_dim) == 8
+    assert len(d_task.data.train.dataset_dirs) == 13
+    assert int(d_task.model.proprio_dim) == 14
+    assert int(d_task.model.action_dit_config.action_dim) == 14
+    assert float(d_task.model.action_scheduler.train_shift) == 5.0
+    assert float(d_task.model.action_scheduler.infer_shift) == 5.0
+    assert d_task.data.train.pretrained_norm_stats == str(tmp_path / "dual_art" / "dataset_stats.json")
+    assert d_task.data.train.text_embedding_cache_dir == str(tmp_path / "dual_art" / "text")
+
+
+def test_base_lerobot_dataset_smoke_episodes_hook(monkeypatch, tmp_path):
+    from types import SimpleNamespace
+    from fastwam.datasets.lerobot.base_lerobot_dataset import BaseLerobotDataset
+
+    recorded = {}
+
+    class FakeMeta:
+        def __init__(self, repo_id, root):
+            self.repo_id = repo_id
+            self.root = root
+            self.fps = 20
+            self.total_episodes = 20
+
+    class FakeMultiDataset:
+        def __init__(self, dataset_dirs, episodes, **_):
+            recorded["episodes"] = {k: list(v) for k, v in episodes.items()}
+            self._datasets = [
+                SimpleNamespace(
+                    episode_data_index={
+                        "from": torch.tensor([0]),
+                        "to": torch.tensor([10]),
+                    }
+                )
+                for _ in dataset_dirs
+            ]
+
+    shape_meta = {
+        "images": [{"key": "image", "source_key": "image", "raw_shape": [3, 480, 640], "shape": [3, 192, 256]}],
+        "action": [{"key": "default", "source_key": "actions", "raw_shape": 8, "shape": 8}],
+        "state": [{"key": "default", "source_key": "state", "raw_shape": 8, "shape": 8}],
+    }
+    ds_dir = str(tmp_path / "TASK-A")
+    monkeypatch.setattr(BaseLerobotDataset, "metadata_cls", FakeMeta)
+    monkeypatch.setattr(BaseLerobotDataset, "multi_dataset_cls", FakeMultiDataset)
+
+    # Unset -> strict no-op, full training split preserved
+    monkeypatch.delenv("RBENCH_SMOKE_EPISODES", raising=False)
+    BaseLerobotDataset(
+        dataset_dirs=[ds_dir],
+        shape_meta=shape_meta,
+        action_size=32,
+        obs_size=33,
+        val_set_proportion=0.05,
+        is_training_set=True,
+    )
+    train_eps = recorded["episodes"][ds_dir]
+    assert len(train_eps) == 19
+
+    # Valid smoke episode inside split -> narrows to single episode
+    manifest = tmp_path / "smoke.json"
+    manifest.write_text(json.dumps({"TASK-A": {"episode": train_eps[0]}}))
+    monkeypatch.setenv("RBENCH_SMOKE_EPISODES", str(manifest))
+    BaseLerobotDataset(
+        dataset_dirs=[ds_dir],
+        shape_meta=shape_meta,
+        action_size=32,
+        obs_size=33,
+        val_set_proportion=0.05,
+        is_training_set=True,
+    )
+    assert recorded["episodes"][ds_dir] == [train_eps[0]]
+
+    # Smoke episode outside split -> raises ValueError
+    outside_ep = next(i for i in range(20) if i not in train_eps)
+    manifest.write_text(json.dumps({"TASK-A": {"episode": outside_ep}}))
+    with pytest.raises(ValueError, match="outside the configured split"):
+        BaseLerobotDataset(
+            dataset_dirs=[ds_dir],
+            shape_meta=shape_meta,
+            action_size=32,
+            obs_size=33,
+            val_set_proportion=0.05,
+            is_training_set=True,
+        )
 
 
 def test_rbench_infer_npz_helpers(tmp_path):

@@ -11,7 +11,15 @@ Official codebase for **Fast-WAM: Do World Action Models Need Test-time Future I
 [![Hugging Face Dataset - LIBERO](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset%20LIBERO-f7c843)](https://huggingface.co/datasets/yuanty/LIBERO-fastwam)
 [![Hugging Face Dataset - RoboTwin](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Dataset%20RoboTwin-f7c843)](https://huggingface.co/datasets/yuanty/robotwin2.0-fastwam)
 
-This repository contains the training and evaluation code for FastWAM on LIBERO / RoboTwin.
+This repository contains the training and evaluation code for FastWAM on LIBERO / RoboTwin, as well as RBench single-arm and dual-arm integration.
+
+## RBench Single-Arm & Dual-Arm Integration
+
+This repository supports **RBench single-arm Panda (`panda_gripper`, 8-DoF, 32 tasks)** and **dual-arm ARX5 (`arx5_bimanual`, 14-DoF, 13 tasks)** data preparation, offline checkpoint parity verification, and decoupled HTTP closed-loop evaluation (`fastwam.eval.server` / `scripts/rbench_eval_server.py`):
+
+- **Evaluation & Data Preparation Guide**: see [`experiments/rbench/README.md`](./experiments/rbench/README.md) for HTTP server usage, RLinf DCP export (`scripts/rbench_infer.py`), LeRobot dataset preparation (`scripts/prepare_rbench.py`, `scripts/check_rbench_dual_batch.py`), and single/dual-arm configs.
+- **Released RBench Checkpoints**: ready-to-evaluate checkpoints, dataset statistics, precomputed T5 text caches, and `Wan2.2_VAE.pth` are hosted on Hugging Face at [`EDuoLong/fastwam`](https://huggingface.co/EDuoLong/fastwam).
+- **FSDP2 Distributed Training**: multi-node single-arm and dual-arm FSDP2 SFT training runs in [`Iron-Wph/RLinf_v0.4`](https://github.com/Iron-Wph/RLinf_v0.4), using this repository's `fastwam` datasets and prepared artifacts.
 
 ## What's New
 
@@ -138,6 +146,7 @@ per task):
 
 ## Index
 
+- [RBench Single-Arm & Dual-Arm Integration](#rbench-single-arm--dual-arm-integration)
 - [File Structure](#file-structure)
 - [Environment Setup](#environment-setup)
 - [Model Preparation](#model-preparation)

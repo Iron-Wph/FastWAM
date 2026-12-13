@@ -1,3 +1,6 @@
+import json
+import os
+
 import torch
 import numpy as np
 from pathlib import Path
@@ -113,6 +116,15 @@ class BaseLerobotDataset(torch.utils.data.Dataset):
                     episodes.update({meta.repo_id: [episode_indices[i] for i in range(split_idx)]})
                 else:
                     episodes.update({meta.repo_id: [episode_indices[i] for i in range(split_idx, meta.total_episodes)]})
+
+        if manifest := os.environ.get("RBENCH_SMOKE_EPISODES"):
+            selected = json.loads(Path(manifest).read_text())
+            for dataset in self.dataset_dirs:
+                task = Path(dataset).name
+                episode = selected[task]["episode"]
+                if episode not in episodes[dataset]:
+                    raise ValueError(f"Smoke episode {task}/{episode} is outside the configured split.")
+                episodes[dataset] = [episode]
 
         tolerances_s = None if tolerance_s is None else dict.fromkeys(self.dataset_dirs, tolerance_s)
         self.multi_dataset = self.multi_dataset_cls(
