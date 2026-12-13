@@ -46,3 +46,6 @@ dependencies = [
 [tool.setuptools.packages.find]
 where = ["src"]
 include = ["fastwam*"]
+
+[tool.setuptools.package-data]
+fastwam = ["eval/contracts/*.yaml"]

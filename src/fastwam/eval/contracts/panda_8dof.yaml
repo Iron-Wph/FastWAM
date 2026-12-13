@@ -1,0 +1,17 @@
+# FastWAM single-arm Panda contract (20 Hz, 32-step chunk, 8-DoF absolute joint + width).
+contract:
+  control_hz: 20
+  execute_steps: 32
+  clip_gripper_width: true
+  arms:
+    - arm_id: panda
+      joint_names:
+        - panda_joint1
+        - panda_joint2
+        - panda_joint3
+        - panda_joint4
+        - panda_joint5
+        - panda_joint6
+        - panda_joint7
+      wrist_view: wrist
+      gripper_encoding: width_m

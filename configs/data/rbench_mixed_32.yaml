@@ -1,0 +1,214 @@
+train:
+  _target_: fastwam.datasets.lerobot.robot_video_dataset.RobotVideoDataset
+  dataset_dirs:
+  - ${oc.env:RBENCH_DATA_ROOT}/BALL-REFLECT-01
+  - ${oc.env:RBENCH_DATA_ROOT}/BASKET-RECOVER-01
+  - ${oc.env:RBENCH_DATA_ROOT}/BOOK-EXTRACT-01
+  - ${oc.env:RBENCH_DATA_ROOT}/C-TR-01
+  - ${oc.env:RBENCH_DATA_ROOT}/C-TR-02
+  - ${oc.env:RBENCH_DATA_ROOT}/CARTON-SHIP-01
+  - ${oc.env:RBENCH_DATA_ROOT}/COLD-RETRIEVE-01
+  - ${oc.env:RBENCH_DATA_ROOT}/CUP-SEARCH-01
+  - ${oc.env:RBENCH_DATA_ROOT}/D-LEAK-02
+  - ${oc.env:RBENCH_DATA_ROOT}/F-DEV-01
+  - ${oc.env:RBENCH_DATA_ROOT}/L-CARBONATE-01
+  - ${oc.env:RBENCH_DATA_ROOT}/L-DISTILL-01
+  - ${oc.env:RBENCH_DATA_ROOT}/L-EXTRACT-01
+  - ${oc.env:RBENCH_DATA_ROOT}/L-TITRATE-01
+  - ${oc.env:RBENCH_DATA_ROOT}/LID-PROP-01
+  - ${oc.env:RBENCH_DATA_ROOT}/PANCAKE-FLIP-01
+  - ${oc.env:RBENCH_DATA_ROOT}/R-ELECTRORECOVERY-01
+  - ${oc.env:RBENCH_DATA_ROOT}/R-FOAM-01
+  - ${oc.env:RBENCH_DATA_ROOT}/R-IRON-OXYGEN-01
+  - ${oc.env:RBENCH_DATA_ROOT}/R-PICKLE-01
+  - ${oc.env:RBENCH_DATA_ROOT}/TRACK-CLEAR-01
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U01
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U02
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U03
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U07
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U08
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U12
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U14
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U15
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U17
+  - ${oc.env:RBENCH_DATA_ROOT}/WIND-SHIELD-01
+  - ${oc.env:RBENCH_DATA_ROOT}/WORD-ASSEMBLY-01
+  shape_meta:
+    images:
+    - key: image
+      source_key: image
+      raw_shape:
+      - 3
+      - 480
+      - 640
+      shape:
+      - 3
+      - 192
+      - 256
+    - key: wrist_image
+      source_key: wrist_image
+      raw_shape:
+      - 3
+      - 480
+      - 640
+      shape:
+      - 3
+      - 192
+      - 256
+    action:
+    - key: default
+      source_key: actions
+      raw_shape: 8
+      shape: 8
+    state:
+    - key: default
+      source_key: state
+      raw_shape: 8
+      shape: 8
+  num_frames: 33
+  global_sample_stride: 1
+  action_video_freq_ratio: 4
+  presample_images: true
+  video_size:
+  - 192
+  - 512
+  camera_key: null
+  val_set_proportion: 0.05
+  is_training_set: true
+  pretrained_norm_stats: ${oc.env:RBENCH_FASTWAM_ARTIFACTS}/dataset_stats.json
+  skip_padding_as_possible: false
+  concat_multi_camera: horizontal
+  processor:
+    _target_: fastwam.datasets.lerobot.processors.fastwam_processor.FastWAMProcessor
+    shape_meta: ${data.train.shape_meta}
+    num_obs_steps: ${data.train.num_frames}
+    num_output_cameras: 2
+    action_output_dim: 8
+    proprio_output_dim: 8
+    action_state_transforms: null
+    use_stepwise_action_norm: false
+    norm_default_mode: z-score
+    norm_exception_mode: null
+    action_state_merger:
+      _target_: fastwam.datasets.lerobot.transforms.action_state_merger.ConcatLeftAlign
+    train_transforms:
+    - _target_: fastwam.datasets.lerobot.transforms.image.ToTensor
+    - _target_: torchvision.transforms.Resize
+      size:
+      - 192
+      - 256
+    val_transforms:
+    - _target_: fastwam.datasets.lerobot.transforms.image.ToTensor
+    - _target_: torchvision.transforms.Resize
+      size:
+      - 192
+      - 256
+  text_embedding_cache_dir: ${oc.env:RBENCH_FASTWAM_ARTIFACTS}/text
+  context_len: 128
+val:
+  _target_: fastwam.datasets.lerobot.robot_video_dataset.RobotVideoDataset
+  dataset_dirs:
+  - ${oc.env:RBENCH_DATA_ROOT}/BALL-REFLECT-01
+  - ${oc.env:RBENCH_DATA_ROOT}/BASKET-RECOVER-01
+  - ${oc.env:RBENCH_DATA_ROOT}/BOOK-EXTRACT-01
+  - ${oc.env:RBENCH_DATA_ROOT}/C-TR-01
+  - ${oc.env:RBENCH_DATA_ROOT}/C-TR-02
+  - ${oc.env:RBENCH_DATA_ROOT}/CARTON-SHIP-01
+  - ${oc.env:RBENCH_DATA_ROOT}/COLD-RETRIEVE-01
+  - ${oc.env:RBENCH_DATA_ROOT}/CUP-SEARCH-01
+  - ${oc.env:RBENCH_DATA_ROOT}/D-LEAK-02
+  - ${oc.env:RBENCH_DATA_ROOT}/F-DEV-01
+  - ${oc.env:RBENCH_DATA_ROOT}/L-CARBONATE-01
+  - ${oc.env:RBENCH_DATA_ROOT}/L-DISTILL-01
+  - ${oc.env:RBENCH_DATA_ROOT}/L-EXTRACT-01
+  - ${oc.env:RBENCH_DATA_ROOT}/L-TITRATE-01
+  - ${oc.env:RBENCH_DATA_ROOT}/LID-PROP-01
+  - ${oc.env:RBENCH_DATA_ROOT}/PANCAKE-FLIP-01
+  - ${oc.env:RBENCH_DATA_ROOT}/R-ELECTRORECOVERY-01
+  - ${oc.env:RBENCH_DATA_ROOT}/R-FOAM-01
+  - ${oc.env:RBENCH_DATA_ROOT}/R-IRON-OXYGEN-01
+  - ${oc.env:RBENCH_DATA_ROOT}/R-PICKLE-01
+  - ${oc.env:RBENCH_DATA_ROOT}/TRACK-CLEAR-01
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U01
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U02
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U03
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U07
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U08
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U12
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U14
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U15
+  - ${oc.env:RBENCH_DATA_ROOT}/W-U17
+  - ${oc.env:RBENCH_DATA_ROOT}/WIND-SHIELD-01
+  - ${oc.env:RBENCH_DATA_ROOT}/WORD-ASSEMBLY-01
+  shape_meta:
+    images:
+    - key: image
+      source_key: image
+      raw_shape:
+      - 3
+      - 480
+      - 640
+      shape:
+      - 3
+      - 192
+      - 256
+    - key: wrist_image
+      source_key: wrist_image
+      raw_shape:
+      - 3
+      - 480
+      - 640
+      shape:
+      - 3
+      - 192
+      - 256
+    action:
+    - key: default
+      source_key: actions
+      raw_shape: 8
+      shape: 8
+    state:
+    - key: default
+      source_key: state
+      raw_shape: 8
+      shape: 8
+  num_frames: 33
+  global_sample_stride: 1
+  action_video_freq_ratio: 4
+  presample_images: true
+  video_size:
+  - 192
+  - 512
+  camera_key: null
+  val_set_proportion: 0.05
+  is_training_set: false
+  pretrained_norm_stats: ${oc.env:RBENCH_FASTWAM_ARTIFACTS}/dataset_stats.json
+  skip_padding_as_possible: false
+  concat_multi_camera: horizontal
+  processor:
+    _target_: fastwam.datasets.lerobot.processors.fastwam_processor.FastWAMProcessor
+    shape_meta: ${data.train.shape_meta}
+    num_obs_steps: ${data.train.num_frames}
+    num_output_cameras: 2
+    action_output_dim: 8
+    proprio_output_dim: 8
+    action_state_transforms: null
+    use_stepwise_action_norm: false
+    norm_default_mode: z-score
+    norm_exception_mode: null
+    action_state_merger:
+      _target_: fastwam.datasets.lerobot.transforms.action_state_merger.ConcatLeftAlign
+    train_transforms:
+    - _target_: fastwam.datasets.lerobot.transforms.image.ToTensor
+    - _target_: torchvision.transforms.Resize
+      size:
+      - 192
+      - 256
+    val_transforms:
+    - _target_: fastwam.datasets.lerobot.transforms.image.ToTensor
+    - _target_: torchvision.transforms.Resize
+      size:
+      - 192
+      - 256
+  text_embedding_cache_dir: ${oc.env:RBENCH_FASTWAM_ARTIFACTS}/text
+  context_len: 128

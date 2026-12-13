@@ -1,0 +1,14 @@
+# FastWAM dual-arm ARX5 contract (20 Hz, 32-step chunk, 14-DoF absolute joint + width).
+contract:
+  control_hz: 20
+  execute_steps: 32
+  clip_gripper_width: true
+  arms:
+    - arm_id: left
+      joint_names: [joint1, joint2, joint3, joint4, joint5, joint6]
+      wrist_view: wrist_left
+      gripper_encoding: width_m
+    - arm_id: right
+      joint_names: [joint1, joint2, joint3, joint4, joint5, joint6]
+      wrist_view: wrist_right
+      gripper_encoding: width_m

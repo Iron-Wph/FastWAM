@@ -1,3 +1,6 @@
+import json
+import os
+
 import torch
 import numpy as np
 from pathlib import Path
@@ -40,6 +43,7 @@ class BaseLerobotDataset(torch.utils.data.Dataset):
         image_subsample_stride: int = 1,
         tolerance_s: Optional[float] = None,
         video_backend: Optional[str] = None,
+        presample_images: Optional[bool] = None,
     ):
         assert len(dataset_dirs) > 0, "At least one dataset directory is required"
         assert past_action_size == 0
@@ -52,6 +56,8 @@ class BaseLerobotDataset(torch.utils.data.Dataset):
         self.past_action_size = past_action_size
         self.obs_size = obs_size
         self.image_subsample_stride = image_subsample_stride
+        if presample_images is not None:
+            self.presample_images = presample_images
         self.processor = None  # Will be set externally
         metas = []
         for ds_dir in dataset_dirs:
@@ -76,7 +82,7 @@ class BaseLerobotDataset(torch.utils.data.Dataset):
         delta_timestamps = {}
         for meta in self.image_meta:
             key = meta["key"]
-            meta["lerobot_key"] = f"observation.images.{key}" if key != "default" else "observation.images"
+            meta["lerobot_key"] = meta.get("source_key", f"observation.images.{key}" if key != "default" else "observation.images")
             image_stride = self.image_subsample_stride if self.presample_images else 1
             delta_timestamps[meta["lerobot_key"]] = [
                 (t * global_sample_stride) / fps
@@ -85,14 +91,14 @@ class BaseLerobotDataset(torch.utils.data.Dataset):
         
         for meta in self.state_meta:
             key = meta["key"]
-            meta["lerobot_key"] = f"observation.state.{key}" if key != "default" else "observation.state"
+            meta["lerobot_key"] = meta.get("source_key", f"observation.state.{key}" if key != "default" else "observation.state")
             delta_timestamps[meta["lerobot_key"]] = [
                 (t * global_sample_stride) / fps for t in range(-past_obs_size, -past_obs_size + obs_size)
             ]
         
         for meta in self.action_meta:
             key = meta["key"]
-            meta["lerobot_key"] = f"action.{key}" if key != "default" else "action"
+            meta["lerobot_key"] = meta.get("source_key", f"action.{key}" if key != "default" else "action")
             delta_timestamps[meta["lerobot_key"]] = [(t * global_sample_stride) / fps for t in range(-past_action_size, -past_action_size + action_size)]
 
         episodes = {}
@@ -110,6 +116,15 @@ class BaseLerobotDataset(torch.utils.data.Dataset):
                     episodes.update({meta.repo_id: [episode_indices[i] for i in range(split_idx)]})
                 else:
                     episodes.update({meta.repo_id: [episode_indices[i] for i in range(split_idx, meta.total_episodes)]})
+
+        if manifest := os.environ.get("RBENCH_SMOKE_EPISODES"):
+            selected = json.loads(Path(manifest).read_text())
+            for dataset in self.dataset_dirs:
+                task = Path(dataset).name
+                episode = selected[task]["episode"]
+                if episode not in episodes[dataset]:
+                    raise ValueError(f"Smoke episode {task}/{episode} is outside the configured split.")
+                episodes[dataset] = [episode]
 
         tolerances_s = None if tolerance_s is None else dict.fromkeys(self.dataset_dirs, tolerance_s)
         self.multi_dataset = self.multi_dataset_cls(
